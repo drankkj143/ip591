@@ -20,6 +20,8 @@ export async function PUT(req:Request){
   const b=await req.json();
   if(!b||typeof b.endedFrom!=='object')return json({error:'bad body'},400);
   const endedFrom=Object.fromEntries(Object.entries(b.endedFrom as Record<string,unknown>).filter(([,v])=>typeof v==='string'&&(v as string).length<=10));
-  await redis(['SET',KEY,JSON.stringify({endedFrom,anchor:b.anchor})]);
+  const s=(v:unknown,n:number)=>String(v??'').slice(0,n);
+  const events=Array.isArray(b.events)?b.events.slice(0,300).map((e:Record<string,unknown>)=>({id:s(e.id,40),subject:s(e.subject,120),type:s(e.type,10),date:s(e.date,10),start:s(e.start,5),end:s(e.end,5),room:s(e.room,20),note:s(e.note,200),g:Number(e.g)===1||Number(e.g)===2?Number(e.g):0})):[];
+  await redis(['SET',KEY,JSON.stringify({endedFrom,anchor:b.anchor,events})]);
   return json({ok:true});
 }

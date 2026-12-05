@@ -17,3 +17,6 @@ export function weekOf(monU:number,a:Anchor){
   const n=Math.round((monU-Date.parse(a.monday))/(7*DAY));
   return (((a.week-1+n)%4)+4)%4+1;
 }
+export const toMin=(s:string)=>{const [h,m]=s.split(':').map(Number);return h*60+m};
+export const hhmm=(m:number)=>`${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
+export const short=(d:string)=>`${d.slice(8)}.${d.slice(5,7)}`;

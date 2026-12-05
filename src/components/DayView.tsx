@@ -1,23 +1,31 @@
-import {SLOTS} from '../config';
-import type {Pair} from '../types';
-import {fmt} from '../lib/time';
+import type {CSSProperties,ReactNode} from 'react';
+import {EV_LABEL,SLOTS} from '../config';
+import type {EventItem,Pair} from '../types';
+import {fmt,toMin} from '../lib/time';
 import {PairCard} from './PairCard';
-export function DayView({pairs,isToday,min}:{pairs:Pair[];isToday:boolean;min:number}){
-  const sl=[...new Set(pairs.map(p=>p.s))].sort();
-  if(!sl.length)return <div className="empty">В этот день занятий нет</div>;
-  const rows=[];
-  for(let s=sl[0];s<=sl[sl.length-1];s++){
-    const [b,e]=SLOTS[s-1],x=pairs.filter(p=>p.s===s);
-    if(!x.length){rows.push(<div className="win" key={s}>окно · {fmt(b)}–{fmt(e)}</div>);continue}
-    const gs=x.filter(p=>p.g);
-    rows.push(
-      <div className={'row'+(isToday&&min>=b&&min<e?' now':'')} key={s}>
-        <div className="tm"><b>{fmt(b)}</b><span>{fmt(e)}</span><i>{s}</i></div>
-        <div>
-          {x.filter(p=>!p.g).map((p,i)=><PairCard key={i} p={p}/>)}
-          {gs.length>0&&<div className="sp"><PairCard g={1} p={gs.find(p=>p.g===1)}/><PairCard g={2} p={gs.find(p=>p.g===2)}/></div>}
-        </div>
-      </div>);
-  }
-  return <>{rows}</>;
+import {EventCard} from './EventCard';
+interface Props{pairs:Pair[];events:EventItem[];teacherOf:(t:string)=>string;badge:(t:string)=>EventItem|undefined;isToday:boolean;min:number}
+export function DayView({pairs,events,teacherOf,badge,isToday,min}:Props){
+  const rows:{b:number;node:ReactNode}[]=[];
+  const row=(key:string,b:number,e:number,tm:ReactNode,body:ReactNode)=>{
+    const live=isToday&&min>=b&&min<e;
+    rows.push({b,node:<div key={key} className={'row'+(live?' now':'')} style={{'--pr':`${live?Math.round((min-b)/(e-b)*100):0}%`} as CSSProperties}>
+      <div className="tm">{tm}</div><div className="cards">{body}</div></div>});
+  };
+  [...new Set(pairs.map(p=>p.s))].forEach(s=>{
+    const [b,e]=SLOTS[s-1],x=pairs.filter(p=>p.s===s),gs=x.filter(p=>p.g);
+    const clash=events.filter(v=>toMin(v.start)<e&&toMin(v.end)>b);
+    const g=(n:1|2)=>{const p=gs.find(q=>q.g===n);return <PairCard g={n} p={p} badge={p&&badge(p.t)}/>};
+    row('s'+s,b,e,<><b>{fmt(b)}</b><span>{fmt(e)}</span></>,<>
+      {x.filter(p=>!p.g).map((p,i)=><PairCard key={i} p={p} badge={badge(p.t)}/>)}
+      {gs.length>0&&<div className="sp">{g(1)}{g(2)}</div>}
+      {clash.map(v=><div className="clash" key={v.id}>Пересекается: {EV_LABEL[v.type].toLowerCase()} {v.start}–{v.end}{v.room&&`, ${v.room}`}</div>)}
+    </>);
+  });
+  events.forEach(v=>{
+    const b=toMin(v.start),e=toMin(v.end);
+    row('e'+v.id,b,e,<><b>{v.start}</b><span>{v.end}</span></>,<EventCard e={v} teacher={teacherOf(v.subject)}/>);
+  });
+  if(!rows.length)return <div className="empty">В этот день занятий нет</div>;
+  return <>{rows.sort((a,c)=>a.b-c.b).map(r=>r.node)}</>;
 }
