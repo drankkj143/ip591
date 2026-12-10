@@ -10,7 +10,9 @@ export function useOverrides(){
   const load=useCallback(async()=>{
     if(!supabase)return;
     const {data,error:e}=await supabase.from('settings').select('value').eq('key','overrides').maybeSingle();
-    setRemote(e||!data?null:{endedFrom:{},...(data.value as Overrides)});
+    if(e||!data){setRemote(null);return}
+    const v=data.value as Partial<Overrides>;
+    setRemote({...v,endedFrom:v.endedFrom??{}});
   },[]);
   useEffect(()=>{load();const t=setInterval(load,60000);return()=>clearInterval(t)},[load]);
   const save=async(next:Overrides)=>{
