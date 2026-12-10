@@ -24,7 +24,7 @@ export function DayView({pairs,events,teacherOf,badge,isToday,min}:Props){
   });
   events.forEach(v=>{
     const b=toMin(v.start),e=toMin(v.end);
-    row('e'+v.id,b,e,<><b>{v.start}</b><span>{v.end}</span></>,<EventCard e={v} teacher={teacherOf(v.subject)}/>);
+    row('e'+v.id,b,e,<><b>{v.start}</b><span>{v.end}</span></>,<EventCard e={v} teacher={v.teacher||teacherOf(v.subject)}/>);
   });
   if(!rows.length)return <div className="empty">В этот день занятий нет</div>;
   return <>{rows.sort((a,c)=>a.b-c.b).map(r=>r.node)}</>;

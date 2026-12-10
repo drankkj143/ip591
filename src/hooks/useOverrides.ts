@@ -1,4 +1,5 @@
 import {useCallback,useEffect,useState} from 'react';
+import {supabase} from '../lib/supabase';
 import type {Overrides} from '../types';
 import {useStored} from './useStored';
 const EMPTY:Overrides={endedFrom:{}};
@@ -6,16 +7,17 @@ export function useOverrides(){
   const [remote,setRemote]=useState<Overrides|null>(null);
   const [local,setLocal]=useStored<Overrides>('ov',EMPTY);
   const [error,setError]=useState('');
-  const load=useCallback(()=>{
-    fetch('/api/overrides').then(r=>r.ok?r.json():Promise.reject()).then(j=>setRemote({endedFrom:{},...j})).catch(()=>setRemote(null));
+  const load=useCallback(async()=>{
+    if(!supabase)return;
+    const {data,error:e}=await supabase.from('settings').select('value').eq('key','overrides').maybeSingle();
+    setRemote(e||!data?null:{endedFrom:{},...(data.value as Overrides)});
   },[]);
   useEffect(()=>{load();const t=setInterval(load,60000);return()=>clearInterval(t)},[load]);
-  const merged=remote??local;
-  const save=async(next:Overrides,password:string)=>{
-    if(!remote){setLocal(next);return}
+  const save=async(next:Overrides)=>{
+    if(!supabase||!remote){setLocal(next);return}
     setRemote(next);
-    const r=await fetch('/api/overrides',{method:'PUT',headers:{'content-type':'application/json',authorization:`Bearer ${password}`},body:JSON.stringify(next)});
-    if(r.ok)setError('');else{setError(r.status===401?'Неверный пароль':'Не удалось сохранить');load()}
+    const {error:e}=await supabase.from('settings').upsert({key:'overrides',value:next,updated_at:new Date().toISOString()});
+    if(e){setError('Не удалось сохранить: нужны права админа');load()}else setError('');
   };
-  return {merged,save,error,shared:remote!==null};
+  return {merged:remote??local,save,error,shared:remote!==null};
 }

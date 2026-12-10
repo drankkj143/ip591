@@ -1,3 +1,4 @@
+import sessionRaw from '../data/session.json';
 import raw from '../data/schedule.json';
 import type {EventItem,Overrides,Pair} from '../types';
 import {dur,fmt} from './time';
@@ -30,3 +31,4 @@ export function status(spans:Span[],isToday:boolean,min:number){
   const n=s.find(x=>x.b>min)!;
   return {title:`Перерыв · ${n.label} через ${dur(n.b-min)}`,sub};
 }
+export const SESSION=sessionRaw.events as unknown as EventItem[];
