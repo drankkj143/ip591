@@ -35,6 +35,15 @@ create policy "read settings" on public.settings for select to anon, authenticat
 create policy "admins insert settings" on public.settings for insert to authenticated with check (public.is_admin());
 create policy "admins update settings" on public.settings for update to authenticated using (public.is_admin()) with check (public.is_admin());
 
+-- Права для Data API (в новых проектах Supabase таблицы по умолчанию закрыты, нужен явный GRANT)
+grant usage on schema public to anon, authenticated;
+grant select on public.settings to anon, authenticated;
+grant insert, update on public.settings to authenticated;
+grant select, update on public.profiles to authenticated;
+grant select, insert, update, delete on public.profiles, public.settings to service_role;
+grant execute on function public.is_admin() to anon, authenticated;
+grant execute on function public.is_superadmin() to anon, authenticated;
+
 -- ШАГ 2 (отдельно, после создания своего пользователя в Authentication → Users → Add user,
 -- email = ТВОЙ_ЛОГИН@ip591.app, поставь галочку Auto Confirm User). Замени ТВОЙ_ЛОГИН и ФИО и запусти:
 -- insert into public.profiles(id,login,full_name,role,must_change_password)

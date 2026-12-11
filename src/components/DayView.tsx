@@ -1,14 +1,15 @@
 import type {CSSProperties,ReactNode} from 'react';
 import {EV_LABEL,SLOTS} from '../config';
-import type {EventItem,Pair} from '../types';
+import type {DayPair,EventItem} from '../types';
 import {fmt,toMin} from '../lib/time';
+import {isLive} from '../lib/schedule';
 import {PairCard} from './PairCard';
 import {EventCard} from './EventCard';
-interface Props{pairs:Pair[];events:EventItem[];teacherOf:(t:string)=>string;badge:(t:string)=>EventItem|undefined;isToday:boolean;min:number}
+interface Props{pairs:DayPair[];events:EventItem[];teacherOf:(t:string)=>string;badge:(t:string)=>EventItem|undefined;isToday:boolean;min:number}
 export function DayView({pairs,events,teacherOf,badge,isToday,min}:Props){
   const rows:{b:number;node:ReactNode}[]=[];
-  const row=(key:string,b:number,e:number,tm:ReactNode,body:ReactNode)=>{
-    const live=isToday&&min>=b&&min<e;
+  const row=(key:string,b:number,e:number,tm:ReactNode,body:ReactNode,on=true)=>{
+    const live=on&&isToday&&min>=b&&min<e;
     rows.push({b,node:<div key={key} className={'row'+(live?' now':'')} style={{'--pr':`${live?Math.round((min-b)/(e-b)*100):0}%`} as CSSProperties}>
       <div className="tm">{tm}</div><div className="cards">{body}</div></div>});
   };
@@ -20,7 +21,7 @@ export function DayView({pairs,events,teacherOf,badge,isToday,min}:Props){
       {x.filter(p=>!p.g).map((p,i)=><PairCard key={i} p={p} badge={badge(p.t)}/>)}
       {gs.length>0&&<div className="sp">{g(1)}{g(2)}</div>}
       {clash.map(v=><div className="clash" key={v.id}>Пересекается: {EV_LABEL[v.type].toLowerCase()} {v.start}–{v.end}{v.room&&`, ${v.room}`}</div>)}
-    </>);
+    </>,x.some(isLive));
   });
   events.forEach(v=>{
     const b=toMin(v.start),e=toMin(v.end);
